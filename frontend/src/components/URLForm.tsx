@@ -1,6 +1,8 @@
-import { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Link, Loader2, AtSign, AlertCircle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { AlertCircle, ArrowRight, AtSign, Link as LinkIcon, Loader2, QrCode, SlidersHorizontal, Scissors } from 'lucide-react';
+import QRCodeActions from './QRCodeActions';
+import { createShortUrlQrPng } from '../utils/shortUrlQr.mjs';
 
 interface URLFormProps {
   onShorten: (url: string, alias: string) => void;
@@ -8,134 +10,175 @@ interface URLFormProps {
   error: string | null;
 }
 
+type WorkspaceMode = 'short' | 'qr';
+
 export default function URLForm({ onShorten, isLoading, error }: URLFormProps) {
+  const [mode, setMode] = useState<WorkspaceMode>('short');
   const [url, setUrl] = useState('');
   const [alias, setAlias] = useState('');
   const [aliasError, setAliasError] = useState<string | null>(null);
+  const [urlError, setUrlError] = useState<string | null>(null);
+  const [qrError, setQrError] = useState<string | null>(null);
+  const [customiseOpen, setCustomiseOpen] = useState(false);
+  const [generatedQr, setGeneratedQr] = useState<{ url: string; png: string } | null>(null);
+  const [qrLoading, setQrLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+  useEffect(() => { inputRef.current?.focus(); }, []);
 
-  const validateAlias = (val: string) => {
-    if (val.length > 20) return "Alias must be 20 characters or less";
-    if (val && !/^[a-zA-Z0-9\-_]+$/.test(val)) return "Only letters, numbers, - and _ allowed";
+  const validateAlias = (value: string) => {
+    if (value.length > 20) return 'Alias must be 20 characters or less.';
+    if (value && !/^[a-zA-Z0-9_-]+$/.test(value)) return 'Use letters, numbers, hyphens, or underscores.';
     return null;
   };
 
-  const handleAliasChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setAlias(val);
-    setAliasError(validateAlias(val));
+  const validateUrl = (value: string) => {
+    if (!value.trim()) return 'Enter a URL to get started.';
+    try {
+      const parsed = new URL(value.trim());
+      if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+        return 'Use a complete URL beginning with http:// or https://.';
+      }
+      return null;
+    } catch {
+      return 'Enter a complete URL, including http:// or https://.';
+    }
   };
 
-  const handleSubmit = (e: React.SubmitEvent) => {
-    e.preventDefault();
-    const validationError = validateAlias(alias);
-    if (validationError) {
-      setAliasError(validationError);
+  const selectMode = (nextMode: WorkspaceMode) => {
+    setMode(nextMode);
+    setUrlError(null);
+    setQrError(null);
+  };
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const currentIndex = mode === 'short' ? 0 : 1;
+    const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : (currentIndex + 1) % 2;
+    const nextMode: WorkspaceMode = nextIndex === 0 ? 'short' : 'qr';
+    selectMode(nextMode);
+    tabRefs.current[nextIndex]?.focus();
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const nextUrlError = validateUrl(url);
+    setUrlError(nextUrlError);
+    if (nextUrlError) return;
+
+    if (mode === 'short') {
+      const nextAliasError = validateAlias(alias);
+      setAliasError(nextAliasError);
+      if (!nextAliasError) onShorten(url.trim(), alias.trim());
       return;
     }
-    if (url.trim()) {
-      onShorten(url, alias);
+
+    setQrLoading(true);
+    setQrError(null);
+    setGeneratedQr(null);
+    try {
+      const value = url.trim();
+      const png = await createShortUrlQrPng(value);
+      setGeneratedQr({ url: value, png });
+    } catch (reason) {
+      setQrError(reason instanceof Error ? reason.message : 'The QR code could not be created.');
+    } finally {
+      setQrLoading(false);
     }
   };
 
+  const currentError = mode === 'short' ? (error && !aliasError ? error : null) : qrError;
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="w-full max-w-2xl mx-auto"
+    <motion.section
+      initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.42 }}
+      className="workspace-card" aria-label="Link and QR workspace"
     >
-      <div className="text-center mb-10">
-        <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-400 to-cyan-300 bg-clip-text text-transparent mb-4 tracking-tight">
-          Shorten Your URLs
-        </h1>
-        <p className="text-slate-400 text-lg font-light">
-          A fast and minimal tool to compress long, ugly links into manageable ones.
-        </p>
+      <div className="workspace-tabs" role="tablist" aria-label="Choose what to create">
+        <button
+          ref={(element) => { tabRefs.current[0] = element; }} id="short-link-tab" type="button" role="tab"
+          aria-selected={mode === 'short'} aria-controls="workspace-panel" tabIndex={mode === 'short' ? 0 : -1}
+          className={`workspace-tab ${mode === 'short' ? 'is-active' : ''}`}
+          onClick={() => selectMode('short')} onKeyDown={handleTabKeyDown}
+        >
+          <Scissors size={17} /> Short link
+        </button>
+        <button
+          ref={(element) => { tabRefs.current[1] = element; }} id="qr-code-tab" type="button" role="tab"
+          aria-selected={mode === 'qr'} aria-controls="workspace-panel" tabIndex={mode === 'qr' ? 0 : -1}
+          className={`workspace-tab ${mode === 'qr' ? 'is-active' : ''}`}
+          onClick={() => selectMode('qr')} onKeyDown={handleTabKeyDown}
+        >
+          <QrCode size={17} /> QR code
+        </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="relative group">
-          <div className="absolute inset-y-0 left-4 z-10 flex items-center pointer-events-none text-slate-400 group-focus-within:text-blue-400 transition-colors">
-            <Link className="w-5 h-5" />
+      <div id="workspace-panel" role="tabpanel" aria-labelledby={mode === 'short' ? 'short-link-tab' : 'qr-code-tab'} tabIndex={0} className="workspace-panel">
+        <div className="workspace-heading">
+          <div className="workspace-heading-icon">{mode === 'short' ? <LinkIcon size={18} /> : <QrCode size={18} />}</div>
+          <div>
+            <h2>{mode === 'short' ? 'Shorten a long link' : 'Make a QR code'}</h2>
+            <p>{mode === 'short' ? 'Your destination, in a link that’s easy to share.' : 'Create a scannable code for any web address.'}</p>
           </div>
-          
-          <input
-            ref={inputRef}
-            type="url"
-            required
-            placeholder="Paste your long URL here..."
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            className="w-full bg-slate-800/40 backdrop-blur-md border border-slate-700/50 text-white rounded-2xl py-4 pl-12 pr-32 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 hover:border-slate-600 transition-all shadow-xl shadow-black/20"
-            disabled={isLoading}
-          />
-          
-          <motion.button
-            whileHover={url.trim() && !isLoading && !aliasError ? { scale: 1.02 } : {}}
-            whileTap={url.trim() && !isLoading && !aliasError ? { scale: 0.98 } : {}}
-            type="submit"
-            disabled={isLoading || !url.trim() || !!aliasError}
-            className={`absolute right-2 top-2 bottom-2 px-6 rounded-xl font-medium transition-all flex items-center justify-center min-w-[100px] 
-              ${url.trim() && !isLoading && !aliasError
-                ? 'bg-blue-600 hover:bg-blue-500 text-white cursor-pointer shadow-lg shadow-blue-500/20' 
-                : 'bg-slate-700/40 text-slate-500 cursor-not-allowed border border-slate-700/50'
-              }`}
-          >
-            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Shorten'}
-          </motion.button>
         </div>
 
-        <div className="flex flex-col gap-2">
-            <div className="relative group">
-                <div className="absolute inset-y-0 left-4 z-10 flex items-center pointer-events-none text-slate-400 group-focus-within:text-cyan-400 transition-colors">
-                    <AtSign className="w-4 h-4" />
-                </div>
+        <form onSubmit={handleSubmit} noValidate aria-label={mode === 'short' ? 'Shorten a URL' : 'Generate a QR code'}>
+          <label htmlFor="long-url" className="field-label">Long URL <span className="required-mark">Required</span></label>
+          <div className={`url-entry mt-2 ${urlError || currentError ? 'field-invalid' : ''}`}>
+            <LinkIcon aria-hidden="true" className="entry-icon" size={19} />
+            <input
+              ref={inputRef} id="long-url" name="url" type="url" inputMode="url" autoComplete="url"
+              placeholder="https://example.com/your-long-link"
+              value={url}
+              onChange={(event) => { setUrl(event.target.value); setUrlError(null); setQrError(null); setGeneratedQr(null); }}
+              aria-invalid={!!urlError || !!currentError}
+              aria-describedby={urlError || currentError ? 'url-error' : undefined}
+              disabled={isLoading || qrLoading}
+            />
+            <button type="submit" disabled={isLoading || qrLoading} className="primary-button">
+              {(isLoading || qrLoading) ? <><Loader2 size={17} className="animate-spin" /><span>{mode === 'short' ? 'Shortening' : 'Generating'}</span></> : <><span>{mode === 'short' ? 'Shorten link' : 'Generate QR'}</span><ArrowRight size={17} /></>}
+            </button>
+          </div>
+          {(urlError || currentError) && (
+            <p id="url-error" role="alert" className="inline-error"><AlertCircle size={15} />{urlError || currentError}</p>
+          )}
+
+          {mode === 'short' && <div className="workspace-options">
+            <button
+              type="button" className="customise-toggle" aria-expanded={customiseOpen}
+              aria-controls="custom-alias" onClick={() => setCustomiseOpen((open) => !open)}
+            >
+              <SlidersHorizontal size={15} />
+              <span>{customiseOpen ? 'Hide custom alias' : 'Customise link'}</span>
+              <span className="optional-note">Optional</span>
+            </button>
+            {customiseOpen && <div id="custom-alias" className="alias-field">
+              <label htmlFor="custom-alias-input" className="field-label">Custom alias</label>
+              <div className={`alias-entry mt-2 ${aliasError ? 'field-invalid' : ''}`}>
+                <AtSign aria-hidden="true" size={16} className="alias-at" />
                 <input
-                    type="text"
-                    placeholder="Custom alias (optional)"
-                    value={alias}
-                    onChange={handleAliasChange}
-                    className={`w-full bg-slate-800/30 backdrop-blur-sm border text-sm text-white rounded-xl py-3 pl-11 pr-4 focus:outline-none transition-all
-                        ${aliasError ? 'border-red-500/50 focus:ring-2 focus:ring-red-500/30' : 'border-slate-700/50 focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500/50 hover:border-slate-600'}
-                    `}
-                    disabled={isLoading}
+                  id="custom-alias-input" name="alias" type="text" autoComplete="off" maxLength={21}
+                  placeholder="your-name" value={alias} disabled={isLoading}
+                  onChange={(event) => { setAlias(event.target.value); setAliasError(validateAlias(event.target.value)); }}
+                  aria-invalid={!!aliasError} aria-describedby={aliasError ? 'alias-error' : 'alias-hint'}
                 />
-            </div>
-            
-            <AnimatePresence mode="wait">
-                {aliasError && (
-                    <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="flex items-center gap-2 px-2 text-red-400 text-xs font-medium"
-                    >
-                        <AlertCircle className="w-3.5 h-3.5" />
-                        <span>{aliasError}</span>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </div>
-      </form>
+              </div>
+              {aliasError ? <p id="alias-error" role="alert" className="inline-error"><AlertCircle size={15} />{aliasError}</p> : <p id="alias-hint" className="field-hint">Up to 20 characters. Letters, numbers, - and _.</p>}
+            </div>}
+          </div>}
+        </form>
 
-      <div className="min-h-[24px] mt-4 px-4">
-        {error && !aliasError && (
-          <motion.p
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            className="text-red-400 text-sm flex items-center gap-2 justify-center"
-          >
-            <AlertCircle className="w-4 h-4" />
-            {error}
-          </motion.p>
-        )}
+        {mode === 'qr' && generatedQr && <div className="original-qr-result">
+          <div className="original-qr-copy">
+            <p className="result-label"><span className="result-mark"><QrCode size={14} /></span>QR code ready</p>
+            <p className="original-qr-url" title={generatedQr.url}>{generatedQr.url}</p>
+            <p className="original-qr-note">This code points directly to the URL above.</p>
+          </div>
+          <QRCodeActions key={generatedQr.url} shortUrl={generatedQr.url} label="original-url" initialPreviewPng={generatedQr.png} />
+        </div>}
       </div>
-    </motion.div>
+    </motion.section>
   );
 }
-

@@ -17,24 +17,24 @@ function App() {
         toastOptions={{
           duration: 4000,
           style: {
-            background: '#1e293b',
-            color: '#f8fafc',
-            border: '1px solid #334155',
+            background: '#fffefa',
+            color: '#29433f',
+            border: '1px solid #e4e3dc',
             borderRadius: '12px',
             fontSize: '14px',
             padding: '12px 16px',
-            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.5)',
+            boxShadow: '0 10px 28px rgba(41, 67, 63, 0.10)',
           },
           success: {
             iconTheme: {
-              primary: '#3b82f6',
-              secondary: '#1e293b',
+              primary: '#007b70',
+              secondary: '#fffefa',
             },
           },
           error: {
             iconTheme: {
-              primary: '#ef4444',
-              secondary: '#1e293b',
+              primary: '#a23a35',
+              secondary: '#fffefa',
             },
           },
         }}

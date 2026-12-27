@@ -32,7 +32,7 @@ export default function ConfirmationModal({
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={onClose}
-                        className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[100] cursor-pointer"
+                        className="fixed inset-0 bg-ink/25 backdrop-blur-[2px] z-[100] cursor-pointer"
                     />
 
                     {/* Modal Wrapper */}
@@ -47,17 +47,12 @@ export default function ConfirmationModal({
                                 stiffness: 400,
                                 mass: 0.8
                             }}
-                            className="bg-slate-900 border border-white/10 w-full max-w-[380px] rounded-3xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.6)] overflow-hidden pointer-events-auto relative"
+                            className="bg-white border border-line w-full max-w-[380px] rounded-xl shadow-xl overflow-hidden pointer-events-auto relative"
                         >
-                            {/* Accent Glow */}
-                            <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-48 h-24 blur-[80px] -z-10 ${
-                                type === 'danger' ? 'bg-red-500/30' : 'bg-orange-500/30'
-                            }`} />
-
                             {/* Close Button */}
                             <button
                                 onClick={onClose}
-                                className="absolute top-5 right-5 p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-all cursor-pointer group"
+                                className="absolute top-4 right-4 p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer"
                             >
                                 <X className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
                             </button>
@@ -67,20 +62,20 @@ export default function ConfirmationModal({
                                 {/* Icon Container */}
                                 <div className={`mb-6 relative`}>
                                     <div className={`w-20 h-20 rounded-2xl flex items-center justify-center border-2 border-dashed ${
-                                        type === 'danger' ? 'bg-red-500/10 border-red-500/30' : 'bg-orange-500/10 border-orange-500/30'
+                                        type === 'danger' ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'
                                     }`}>
                                         {type === 'danger' ? (
-                                            <Trash2 className="w-10 h-10 text-red-500" />
+                                            <Trash2 className="w-8 h-8 text-red-600" />
                                         ) : (
-                                            <AlertTriangle className="w-10 h-10 text-orange-500" />
+                                            <AlertTriangle className="w-8 h-8 text-amber-600" />
                                         )}
                                     </div>
                                 </div>
 
-                                <h3 className="text-2xl font-black text-white mb-2 tracking-tight text-center">
+                                <h3 className="text-xl font-semibold text-ink mb-2 tracking-tight text-center">
                                     {title}
                                 </h3>
-                                <p className="text-slate-400 text-sm leading-relaxed text-center mb-8 px-2">
+                                <p className="text-slate-600 text-sm leading-relaxed text-center mb-8 px-2">
                                     {message}
                                 </p>
 
@@ -93,15 +88,15 @@ export default function ConfirmationModal({
                                         }}
                                         className={`w-full py-4 rounded-2xl font-bold text-sm transition-all shadow-xl active:scale-[0.98] cursor-pointer ${
                                             type === 'danger' 
-                                            ? 'bg-red-500 hover:bg-red-600 text-white shadow-red-500/20' 
-                                            : 'bg-orange-500 hover:bg-orange-600 text-white shadow-orange-500/20'
+                                            ? 'bg-red-700 hover:bg-red-800 text-white shadow-none' 
+                                            : 'bg-amber-700 hover:bg-amber-800 text-white shadow-none'
                                         }`}
                                     >
                                         {confirmText}
                                     </button>
                                     <button
                                         onClick={onClose}
-                                        className="w-full py-4 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 font-bold text-sm transition-all border border-transparent hover:border-white/10 cursor-pointer"
+                                        className="w-full py-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors border border-line cursor-pointer"
                                     >
                                         {cancelText}
                                     </button>
