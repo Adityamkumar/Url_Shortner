@@ -75,7 +75,7 @@ npm run dev
 Create a `.env` file in the `backend/` directory and configure the following:
 
 ```env
-PORT=6000
+PORT=8000
 NODE_ENV=development
 CLIENT_URL=http://localhost:5173
 MONGODB_URI=your_mongodb_connection_string
@@ -98,7 +98,7 @@ docker build -t my-url-shortner .
 ### Run Container Locally
 Run the container using your local `.env` file:
 ```bash
-docker run -p 6000:6000 --env-file .env my-url-shortner
+docker run -p 8000:8000 --env-file .env my-url-shortner
 ```
 
 ### Pull from Docker Hub
@@ -108,7 +108,7 @@ You can pull and run the official pre-built image directly:
 docker pull adityakumar91/url-shortner:latest
 
 # Run the container
-docker run -p 6000:6000 --env-file .env adityakumar91/url-shortner:latest
+docker run -p 8000:8000 --env-file .env adityakumar91/url-shortner:latest
 ```
 
 ---

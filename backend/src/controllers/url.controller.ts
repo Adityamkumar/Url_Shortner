@@ -9,7 +9,7 @@ import type {
   ShortUrlResponse,
 } from "../utils/types/url.type.js";
 
-const BASE_URL = "https://shortify-com.onrender.com";
+const BASE_URL ="https://shortify-com.onrender.com";
 const TTL = Number(process.env.REDIS_TTL || 3600);
 export const generateShortId = asyncHandler(async (req, res) => {
   const { originalUrl, customAlias }: CreateShortUrlBody = req.body;

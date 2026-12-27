@@ -49,7 +49,6 @@ export function useShortener() {
         try {
             const res = await shortenUrl(url, customAlias);
             const urlData = res.data.data;
-            console.log(urlData)
             if (! urlData || ! urlData.shortUrl || ! urlData.shortId) {
                 console.error("Invalid response structure:", res.data);
                 throw new Error("Invalid response from server");

@@ -24,5 +24,5 @@ RUN chown -R app:app /app
 
 USER app
 
-EXPOSE 6000
+EXPOSE 8000
 CMD [ "node", "dist/server.js" ]
